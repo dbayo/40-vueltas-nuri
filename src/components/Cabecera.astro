@@ -1,0 +1,25 @@
+---
+interface Props {
+  izquierda: string;
+  derecha: string;
+}
+
+const { izquierda, derecha } = Astro.props;
+---
+
+<div class="cabecera">
+  <span class="etiqueta">{izquierda}</span>
+  <span class="etiqueta">{derecha}</span>
+</div>
+
+<style>
+  .cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    width: 100%;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--linea);
+  }
+</style>

@@ -1,0 +1,578 @@
+---
+import Foto from '../Foto.astro';
+import Sello from '../Sello.astro';
+import { anioDelViaje, type Parada, type Viaje } from '../../content/c06-viajes';
+import {
+  ISLA_PHU_QUOC,
+  MAPA,
+  SILUETA_VIETNAM,
+  coordenadas,
+  proyectar,
+  tramo,
+  trazo,
+} from '../../lib/mapa';
+
+/**
+ * El viaje destacado del capítulo 06: portada, nombre y fechas; debajo, el mapa
+ * dibujado a mano con la ruta (se traza al bajar, en scripts/mapa.ts), el diario
+ * por parada y la tarjeta de embarque con los alojamientos.
+ */
+interface Props {
+  viaje: Viaje;
+}
+
+const { viaje } = Astro.props;
+const ruta = viaje.ruta ?? [];
+const alojamientos = viaje.alojamientos ?? [];
+
+// ---------- Mapa ----------
+const enLienzo = (pares: readonly [number, number][]) => pares.map(([lat, lon]) => proyectar(lat, lon));
+const silueta = trazo(enLienzo(SILUETA_VIETNAM), true, 0.35);
+const isla = trazo(enLienzo(ISLA_PHU_QUOC), true, 0.5);
+
+const mismoSitio = (a: Parada, b: Parada) => a.lat === b.lat && a.lon === b.lon;
+
+// Un punto por sitio: la vuelta a Hanói no repite punto ni nombre.
+const sitios: { parada: Parada; x: number; y: number }[] = [];
+const sitioDe = (p: Parada) => {
+  let i = sitios.findIndex((s) => mismoSitio(s.parada, p));
+  if (i === -1) {
+    sitios.push({ parada: p, ...proyectar(p.lat, p.lon) });
+    i = sitios.length - 1;
+  }
+  return i;
+};
+const indiceSitio = ruta.map(sitioDe);
+
+// Dónde va cada nombre respecto a su punto (solo composición).
+const rotulos: Record<string, { lado: 'start' | 'end'; dx: number; dy: number }> = {
+  hanoi: { lado: 'end', dx: -9, dy: -5 },
+  'ninh-binh': { lado: 'end', dx: -9, dy: 12 },
+  'ha-long': { lado: 'start', dx: 9, dy: -8 },
+  'hoi-an': { lado: 'start', dx: 9, dy: 4 },
+  'phu-quoc': { lado: 'end', dx: -9, dy: 4 },
+};
+// Nombres compuestos en dos líneas: «Ninh Binh» / «y Tam Coc».
+const lineas = (nombre: string) => {
+  const corte = nombre.indexOf(' y ');
+  return corte > 0 ? [nombre.slice(0, corte), nombre.slice(corte + 1)] : [nombre];
+};
+
+// Curvatura de cada tramo, para que la ruta parezca trazada a pulso.
+const curvas = [0.35, -0.3, -0.1, -0.12, -0.12];
+const tramos = ruta.slice(1).map((b, i) => {
+  const a = ruta[i];
+  const pa = proyectar(a.lat, a.lon);
+  const pb = proyectar(b.lat, b.lon);
+  // El último tramo que vuelve al origen es el vuelo de vuelta: discontinuo.
+  const vuelo = i === ruta.length - 2 && mismoSitio(b, ruta[0]);
+  return { d: tramo(pa, pb, curvas[i % curvas.length]), vuelo, llega: indiceSitio[i + 1] };
+});
+const hayVuelo = tramos.some((t) => t.vuelo);
+
+const descripcion = `Mapa de Vietnam dibujado a mano con la ruta: ${ruta
+  .slice(0, hayVuelo ? -1 : undefined)
+  .map((p) => p.nombre)
+  .join(', ')}${hayVuelo ? `, y el vuelo de vuelta a ${ruta[0].nombre}` : ''}.`;
+
+// ---------- Diario y tarjeta ----------
+const dosCifras = (n: number) => String(n).padStart(2, '0');
+const [salida, regreso] = viaje.fechas.provisional ? [] : viaje.fechas.valor.split('—').map((s) => s.trim());
+const tieneIdaYVuelta = Boolean(salida && regreso);
+const corta = (fecha: string) => fecha.slice(0, 5);
+---
+
+<article id={`viaje-${viaje.id}`} class="vietnam" aria-labelledby={`viaje-${viaje.id}-nombre`}>
+  <p class="etiqueta rotulo" data-revelar>Viaje destacado</p>
+
+  <div class="portada" data-revelar="foto">
+    <Foto foto={viaje.portada} proporcion="3/4" />
+    <h3 id={`viaje-${viaje.id}-nombre`} class="nombre">{viaje.nombre}</h3>
+    <div class="sello-caja" data-sello-cae>
+      <Sello nombre={viaje.nombre} detalle={anioDelViaje(viaje)} forma="ovalo" giro={-9} />
+    </div>
+  </div>
+
+  <p class:list={['fechas', { provisional: viaje.fechas.provisional }]} data-revelar>
+    {viaje.fechas.valor}
+    {viaje.fechas.provisional && <span class="marca">Ejemplo</span>}
+  </p>
+
+  {ruta.length > 1 && (
+    <figure class="mapa" data-revelar data-mapa>
+      <svg
+        class="lienzo"
+        viewBox={`0 0 ${MAPA.ancho} ${MAPA.alto}`}
+        role="img"
+        aria-labelledby="mapa-vietnam-titulo"
+      >
+        <title id="mapa-vietnam-titulo">{descripcion}</title>
+        <defs>
+          <filter id="mapa-pulso" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
+            <feDisplacementMap in="SourceGraphic" scale="2.2" />
+          </filter>
+          {tramos.map((t, i) => t.vuelo && (
+            <mask id={`mapa-vuelo-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width={MAPA.ancho} height={MAPA.alto}>
+              <path d={t.d} class="tramo tinta-mascara" pathLength="1" data-tramo={i} data-llega={t.llega} />
+            </mask>
+          ))}
+        </defs>
+
+        <g class="tierra" filter="url(#mapa-pulso)">
+          <path class="silueta" d={silueta} />
+          <path class="silueta" d={isla} />
+          <path class="repaso" d={silueta} transform="translate(1.1 0.8)" />
+        </g>
+
+        <g class="norte" transform="translate(268 34)" aria-hidden="true">
+          <path d="M0 18 L0 -6 M-4 -1 L0 -8 L4 -1" />
+          <text y="34" text-anchor="middle">N</text>
+        </g>
+
+        <g class="ruta">
+          {tramos.map((t, i) =>
+            t.vuelo ? (
+              <path d={t.d} class="vuelo" mask={`url(#mapa-vuelo-${i})`} />
+            ) : (
+              <path d={t.d} class="tramo" pathLength="1" data-tramo={i} data-llega={t.llega} />
+            ),
+          )}
+        </g>
+
+        <g class="sitios">
+          {sitios.map((s, j) => {
+            const r = rotulos[s.parada.id] ?? { lado: 'start', dx: 9, dy: 4 };
+            const partes = lineas(s.parada.nombre);
+            return (
+              <g class:list={['sitio', { origen: j === 0 }]} data-punto={j}>
+                {j === 0 && <circle class="aro" cx={s.x} cy={s.y} r="7.5" />}
+                <circle class="punto" cx={s.x} cy={s.y} r="4" />
+                <text x={s.x + r.dx} y={s.y + r.dy} text-anchor={r.lado}>
+                  {partes.map((linea, k) => (
+                    <tspan x={s.x + r.dx} dy={k === 0 ? 0 : 13}>{linea}</tspan>
+                  ))}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      <figcaption class="leyenda">
+        <span class="clave"><span class="muestra continua" aria-hidden="true"></span>La ruta</span>
+        {hayVuelo && <span class="clave"><span class="muestra discontinua" aria-hidden="true"></span>Vuelo de vuelta</span>}
+      </figcaption>
+    </figure>
+  )}
+
+  {ruta.length > 0 && (
+    <section class="diario" aria-labelledby="vietnam-diario">
+      <h4 id="vietnam-diario" class="etiqueta diario-rotulo" data-revelar>Diario de ruta</h4>
+      <ol class="paradas" role="list">
+        {ruta.map((p, i) => (
+          <li class:list={['parada', { par: i % 2 === 1 }]} data-revelar>
+            <div class="parada-cabeza">
+              <span class="numero" aria-hidden="true">{dosCifras(i + 1)}</span>
+              <div>
+                <h5 class="parada-nombre"><span class="sr">Parada {i + 1}: </span>{p.nombre}</h5>
+                <p class="etiqueta coordenadas">{coordenadas(p.lat, p.lon)}</p>
+              </div>
+            </div>
+            {p.fotos && p.fotos.length > 0 && (
+              <div class="parada-fotos">
+                {p.fotos.map((f, k) => (
+                  <Foto foto={f} proporcion={k === 0 ? '4/5' : '1/1'} />
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <div class="embarque" role="group" aria-label="Tarjeta de embarque" data-revelar>
+    <div class="embarque-cuerpo">
+      <p class="etiqueta embarque-rotulo">Tarjeta de embarque</p>
+      <p class="etiqueta campo">Destino</p>
+      <p class="destino">{viaje.nombre}</p>
+      <dl class="datos">
+        {tieneIdaYVuelta ? (
+          <>
+            <div><dt class="etiqueta campo">Salida</dt><dd>{salida}</dd></div>
+            <div><dt class="etiqueta campo">Regreso</dt><dd>{regreso}</dd></div>
+          </>
+        ) : (
+          <div><dt class="etiqueta campo">Fechas</dt><dd>{viaje.fechas.valor}</dd></div>
+        )}
+      </dl>
+      {alojamientos.length > 0 && (
+        <>
+          <p class="etiqueta campo">Alojamientos</p>
+          <ul class="alojamientos" role="list">
+            {alojamientos.map((a) => <li>{a}</li>)}
+          </ul>
+        </>
+      )}
+    </div>
+    <div class="embarque-talon" aria-hidden="true">
+      <span class="talon-destino">{viaje.nombre}</span>
+      {tieneIdaYVuelta && <span class="talon-fechas">{corta(salida)} — {corta(regreso)}</span>}
+      <span class="barras"></span>
+    </div>
+  </div>
+
+  <slot />
+</article>
+
+<script>
+  import { iniciarMapa } from '../../scripts/mapa';
+  iniciarMapa();
+</script>
+
+<style>
+  .vietnam {
+    margin-top: 112px;
+    padding-top: 22px;
+    border-top: 1px solid var(--dorado);
+  }
+  .rotulo { color: var(--terracota-texto); }
+
+  .portada {
+    position: relative;
+    margin: 18px calc(var(--margen) * -1) 0;
+  }
+  .nombre {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 96px var(--margen) 22px;
+    background: linear-gradient(to top, color-mix(in srgb, var(--marron) 82%, transparent), transparent);
+    color: var(--marfil);
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(72px, 23vw, 100px);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .sello-caja {
+    position: absolute;
+    top: 44px;
+    right: 18px;
+  }
+  .sello-caja :global(.sello) {
+    --tinta: var(--marfil);
+    mix-blend-mode: normal;
+  }
+
+  .fechas {
+    margin: 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--serif);
+    font-size: clamp(30px, 9vw, 38px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums;
+    color: var(--terracota-texto);
+  }
+  .fechas.provisional { font-style: italic; font-size: 24px; color: var(--marron); }
+
+  .marca {
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Mapa dibujado a mano ---------- */
+  .mapa {
+    margin: 56px 0 0;
+    padding: 18px 10px 14px;
+    background: var(--crema-calida);
+    border: 1px solid color-mix(in srgb, var(--dorado) 70%, transparent);
+  }
+  .lienzo {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .silueta {
+    fill: var(--marfil);
+    stroke: var(--marron);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+  }
+  .repaso {
+    fill: none;
+    stroke: color-mix(in srgb, var(--marron) 35%, transparent);
+    stroke-width: 0.6;
+  }
+  .norte path {
+    fill: none;
+    stroke: var(--marron);
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .norte text {
+    font-family: var(--serif);
+    font-size: 13px;
+    fill: var(--marron);
+  }
+
+  /* Sin JavaScript o con movimiento reducido, la ruta está entera:
+     `pathLength="1"` + trazo de 1 sin desplazamiento. scripts/mapa.ts la
+     esconde y la va descubriendo al bajar. */
+  .tramo {
+    fill: none;
+    stroke: var(--terracota-texto);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .tinta-mascara {
+    stroke: var(--marfil);
+    stroke-width: 8;
+  }
+  .vuelo {
+    fill: none;
+    stroke: var(--terracota-texto);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 2 6;
+  }
+
+  .punto {
+    fill: var(--marfil);
+    stroke: var(--terracota-texto);
+    stroke-width: 2;
+  }
+  .aro {
+    fill: none;
+    stroke: var(--terracota-texto);
+    stroke-width: 1;
+  }
+  .sitio text {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    fill: var(--marron);
+    /* Halo del color del papel para que el nombre se lea sobre la línea de costa. */
+    paint-order: stroke;
+    stroke: var(--marfil);
+    stroke-width: 7px;
+    stroke-linejoin: round;
+  }
+
+  .leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin-top: 12px;
+    padding: 12px 4px 0;
+    border-top: 1px solid var(--linea);
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--marron);
+  }
+  .clave {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .muestra {
+    width: 28px;
+    height: 0;
+    border-top: 2px solid var(--terracota-texto);
+  }
+  .muestra.discontinua { border-top-style: dashed; }
+
+  /* ---------- Diario de ruta ---------- */
+  .diario { margin-top: 72px; }
+  .diario-rotulo {
+    margin: 0;
+    color: var(--terracota-texto);
+  }
+  .paradas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .parada {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 1px solid var(--linea);
+  }
+  .parada:first-child { margin-top: 20px; }
+  .parada-cabeza {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px;
+    align-items: baseline;
+  }
+  .numero {
+    font-family: var(--serif);
+    font-size: 44px;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+    color: var(--terracota-texto);
+  }
+  .parada-nombre {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(28px, 8.4vw, 34px);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .coordenadas {
+    margin: 8px 0 0;
+    color: var(--terracota-texto);
+    font-variant-numeric: tabular-nums;
+  }
+  .parada-fotos {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: end;
+    margin-top: 18px;
+  }
+  /* Las paradas pares, en espejo: el ritmo de una revista, no de una cuadrícula. */
+  .parada.par .parada-fotos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+  .parada.par .parada-fotos > :global(:first-child) { order: 2; }
+  .parada-fotos > :global(:last-child) { margin-bottom: 28px; }
+
+  /* ---------- Tarjeta de embarque ---------- */
+  .embarque {
+    position: relative;
+    margin-top: 88px;
+    background: var(--marfil);
+    border: 1px solid color-mix(in srgb, var(--dorado) 75%, transparent);
+    border-radius: 6px;
+    box-shadow: 0 18px 30px -22px rgba(48, 39, 34, 0.55);
+    color: var(--marron);
+  }
+  .embarque-cuerpo { padding: 22px 20px 24px; }
+  .embarque-rotulo {
+    margin: 0 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--linea);
+    color: var(--terracota-texto);
+  }
+  .campo {
+    margin: 0;
+    color: color-mix(in srgb, var(--marron) 78%, var(--marfil));
+  }
+  .destino {
+    margin: 4px 0 0;
+    font-family: var(--serif);
+    font-size: clamp(44px, 13vw, 54px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .datos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    margin: 20px 0 22px;
+  }
+  .datos dd {
+    margin: 4px 0 0;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-variant-numeric: lining-nums;
+  }
+  .alojamientos {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .alojamientos li {
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--linea);
+  }
+  .alojamientos li:last-child { border-bottom: 0; }
+
+  /* El talón, separado por la línea perforada y dos muescas del color del papel. */
+  .embarque-talon {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 18px 20px 20px;
+    border-top: 2px dashed color-mix(in srgb, var(--dorado) 80%, transparent);
+  }
+  .embarque-talon::before,
+  .embarque-talon::after {
+    content: '';
+    position: absolute;
+    top: -11px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--crema);
+    border: 1px solid color-mix(in srgb, var(--dorado) 75%, transparent);
+  }
+  .embarque-talon::before { left: -11px; clip-path: inset(0 0 0 50%); }
+  .embarque-talon::after { right: -11px; clip-path: inset(0 50% 0 0); }
+  .talon-destino {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-style: italic;
+    color: var(--terracota-texto);
+  }
+  .talon-fechas {
+    grid-column: 1;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .barras {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 74px;
+    height: 44px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--marron) 0 2px,
+      transparent 2px 4px,
+      var(--marron) 4px 5px,
+      transparent 5px 8px,
+      var(--marron) 8px 11px,
+      transparent 11px 12px
+    );
+    opacity: 0.85;
+  }
+</style>

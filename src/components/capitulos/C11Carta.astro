@@ -1,0 +1,227 @@
+---
+import Cabecera from '../Cabecera.astro';
+import { c11 } from '../../content/c11-carta';
+
+const parrafos = c11.carta.valor.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+---
+
+<section id="c11" class="carta-cap" aria-labelledby="c11-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="09 — Una carta para ti" derecha="Pág. 80" />
+  </div>
+
+  <h2 id="c11-titulo" class="titulo" data-revelar>{c11.titulo}</h2>
+
+  <div class="escena" data-carta-escena data-revelar>
+    <button type="button" class="sobre" data-sobre aria-expanded="false" aria-controls="c11-carta" hidden>
+      <span class="sobre-dorso" aria-hidden="true"></span>
+      <span class="sobre-solapa" aria-hidden="true"></span>
+      <span class="sobre-frente" aria-hidden="true"></span>
+      <span class="lacre" aria-hidden="true"><span>N</span></span>
+      <span class="sobre-nota" data-sobre-nota>Toca el sobre para abrirlo</span>
+    </button>
+
+    <article class="hoja" id="c11-carta" data-hoja tabindex="-1" aria-labelledby="c11-titulo">
+      <div class="hoja-texto">{parrafos.map((t) => <p>{t}</p>)}{c11.carta.provisional && <span class="marca">Ejemplo</span>}</div>
+      <p class="hoja-firma">{c11.firma}</p>
+    </article>
+  </div>
+
+  {c11.audio && (
+    <div class="audio" data-audio-caja data-revelar>
+      <p class="etiqueta">Para escucharla</p>
+      <audio data-audio src={c11.audio} preload="none" controls></audio>
+      <div class="reproductor" data-reproductor hidden>
+        <button type="button" class="play" data-play aria-label="Escuchar la carta">Escuchar</button>
+        <progress class="barra" data-barra value="0" max="100" aria-label="Avance del audio"></progress>
+      </div>
+    </div>
+  )}
+</section>
+
+<script>
+  import { iniciarCarta } from '../../scripts/carta';
+  iniciarCarta();
+</script>
+
+<style>
+  .carta-cap {
+    padding: 28px var(--margen) 120px;
+    background: var(--crema);
+    color: var(--marron);
+    overflow-x: clip;
+  }
+  .titulo {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 13vw, 58px);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .escena { margin-top: 36px; }
+
+  /* ---------- Sobre (solo con JavaScript y movimiento permitido) ---------- */
+  .sobre {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    perspective: 900px;
+    color: var(--marron);
+  }
+  .sobre[hidden] { display: none; }
+  .sobre:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: 4px; }
+  .sobre-dorso,
+  .sobre-frente,
+  .sobre-solapa { position: absolute; inset: 0; }
+  .sobre-dorso {
+    background: color-mix(in srgb, var(--crema-calida) 70%, var(--dorado));
+    box-shadow: 0 18px 34px -20px rgba(48, 39, 34, 0.45);
+  }
+  .sobre-frente {
+    background: var(--marfil);
+    clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+    border-bottom: 1px solid var(--linea);
+  }
+  .sobre-solapa {
+    background: var(--crema-calida);
+    clip-path: polygon(0 0, 100% 0, 50% 58%);
+    transform-origin: top center;
+    transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+    z-index: 2;
+    backface-visibility: hidden;
+  }
+  .lacre {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+    border-radius: 50%;
+    background: var(--dorado);
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--dorado) 70%, var(--marfil)), 0 4px 10px -4px rgba(48, 39, 34, 0.5);
+    color: var(--marron);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 26px;
+    line-height: 1;
+    transition: opacity 0.3s ease-out;
+  }
+  .sobre-nota {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    z-index: 3;
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 14px;
+  }
+  .sobre[aria-expanded='true'] .sobre-solapa { transform: rotateX(180deg); z-index: 0; }
+  .sobre[aria-expanded='true'] .lacre,
+  .sobre[aria-expanded='true'] .sobre-nota { opacity: 0; }
+
+  /* ---------- Carta ---------- */
+  .hoja {
+    margin-top: 0;
+    padding: 36px 26px 30px;
+    background: var(--marfil);
+    box-shadow: 0 1px 0 var(--linea), 0 18px 34px -22px rgba(48, 39, 34, 0.4);
+  }
+  .hoja:focus { outline: none; }
+  .hoja:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: 4px; }
+  .hoja-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .hoja-texto p { white-space: pre-line; }
+  .hoja-firma {
+    margin-top: 28px;
+    text-align: right;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--terracota-texto);
+  }
+
+  /* Con JavaScript, la carta espera cerrada hasta que se abre el sobre. */
+  .escena[data-js] .hoja { display: none; }
+  .escena[data-js] .sobre { display: block; }
+  .escena[data-js].abierta .hoja {
+    display: block;
+    margin-top: 22px;
+    animation: sube 0.8s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes sube {
+    from { opacity: 0; transform: translateY(-40px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Audio ---------- */
+  .audio { margin-top: 36px; }
+  .audio .etiqueta { color: var(--terracota-texto); }
+  .audio audio { display: block; width: 100%; margin-top: 12px; }
+  .reproductor { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+  .reproductor[hidden] { display: none; }
+  .play {
+    flex: none;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 12px 22px;
+    border: 1px solid var(--marron);
+    background: var(--marron);
+    color: var(--marfil);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .play:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: 3px; }
+  .barra {
+    flex: 1;
+    min-width: 0;
+    height: 3px;
+    appearance: none;
+    border: 0;
+    background: var(--linea);
+    accent-color: var(--terracota);
+  }
+  .barra::-webkit-progress-bar { background: var(--linea); }
+  .barra::-webkit-progress-value { background: var(--terracota-texto); }
+  .barra::-moz-progress-bar { background: var(--terracota-texto); }
+
+  .marca {
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sobre-solapa, .lacre { transition: none; }
+    .escena[data-js].abierta .hoja { animation: none; }
+  }
+</style>

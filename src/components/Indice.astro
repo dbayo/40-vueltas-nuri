@@ -1,0 +1,186 @@
+---
+import type { Capitulo } from '../content/tipos';
+
+interface Props {
+  capitulos: Capitulo[];
+}
+
+// El 00 es la portada: no aparece en el índice.
+const { capitulos } = Astro.props;
+const entradas = capitulos.filter((c) => c.numero !== '00');
+---
+
+<button type="button" class="indice-boton etiqueta" data-indice-abrir aria-haspopup="dialog">
+  Índice
+</button>
+
+<dialog class="indice" data-indice aria-labelledby="indice-titulo">
+  <div class="indice-columna">
+    <div class="indice-cabeza">
+      <h2 id="indice-titulo" class="etiqueta">Índice</h2>
+      <button type="button" class="indice-cerrar etiqueta" data-indice-cerrar>Cerrar</button>
+    </div>
+
+    <ol class="indice-lista">
+      {
+        entradas.map((c) => (
+          <li>
+            <a href={`#${c.id}`} data-indice-enlace>
+              <span class="indice-numero">{c.numero}</span>
+              <span class="indice-titulo">{c.titulo}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="indice-pie">
+      <button type="button" class="indice-reiniciar" data-indice-reiniciar>Empezar de nuevo</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .indice-boton {
+    position: fixed;
+    z-index: 60;
+    top: max(12px, env(safe-area-inset-top));
+    /* borde izquierdo de la columna de 430px, no del viewport */
+    left: max(12px, calc((100vw - 430px) / 2 + 12px), env(safe-area-inset-left));
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    background: color-mix(in srgb, var(--marfil) 88%, transparent);
+    color: var(--marron);
+    border: 1px solid var(--linea);
+    border-radius: 22px;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 200ms ease, opacity 200ms ease;
+  }
+  .indice-boton[data-oculto] {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  .indice-boton:hover {
+    background: var(--marfil);
+    border-color: var(--dorado);
+  }
+  .indice-boton:focus-visible,
+  .indice-cerrar:focus-visible,
+  .indice-lista a:focus-visible,
+  .indice-reiniciar:focus-visible {
+    outline: 2px solid var(--terracota-texto);
+    outline-offset: 3px;
+  }
+  :global(html[data-cerrada]) .indice-boton { display: none; }
+
+  .indice {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--crema);
+    color: var(--marron);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .indice::backdrop { background: var(--crema); }
+
+  .indice-columna {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top)) var(--margen) max(28px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+  }
+
+  .indice-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin-bottom: 28px;
+    color: var(--terracota-texto);
+  }
+  .indice-cabeza h2 { font-weight: 600; }
+  .indice-cerrar {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 4px;
+    background: none;
+    border: 0;
+    color: var(--marron);
+    cursor: pointer;
+  }
+
+  .indice-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--linea);
+  }
+  .indice-lista li { border-bottom: 1px solid var(--linea); }
+  .indice-lista a {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    min-height: 44px;
+    padding: 14px 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .indice-numero {
+    flex: none;
+    width: 2ch;
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.2;
+    color: var(--terracota-texto);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .indice-titulo {
+    font-family: var(--serif);
+    font-size: 20px;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .indice-lista a:hover .indice-titulo { text-decoration: underline; text-decoration-color: var(--dorado); text-underline-offset: 4px; }
+
+  .indice-pie {
+    margin-top: auto;
+    padding-top: 40px;
+  }
+  .indice-reiniciar {
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--dorado);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 17px;
+    color: var(--terracota-texto);
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .indice-boton { transition: none; }
+  }
+</style>
+
+<script>
+  import { iniciarIndice } from '../scripts/indice';
+  iniciarIndice();
+</script>

@@ -1,0 +1,251 @@
+---
+import Cabecera from '../Cabecera.astro';
+import Foto from '../Foto.astro';
+import { c07 } from '../../content/c07-banda-sonora';
+
+const enlaceBusqueda = (t: string, a: string) =>
+  `https://open.spotify.com/search/${encodeURIComponent(`${t} ${a}`)}`;
+---
+
+<section id="c07" class="banda-cap" aria-labelledby="c07-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="06 — La banda sonora" derecha="Pág. 52" />
+  </div>
+
+  <h2 id="c07-titulo" class="titulo" data-revelar>{c07.titulo}</h2>
+
+  <ol class="lista" role="list">
+    {c07.canciones.map((c, i) => (
+      <li class="cancion" data-cancion data-revelar>
+        {c.caratula ? (
+          <div class="caratula"><Foto foto={c.caratula} proporcion="1/1" /></div>
+        ) : (
+          <div class="portada" aria-hidden="true">
+            <span class="portada-n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="portada-titulo">{c.titulo}</span>
+            <span class="portada-artista">{c.artista}</span>
+          </div>
+        )}
+
+        <div class="datos">
+          <h3 class="nombre">{c.titulo}</h3>
+          <p class="artista">{c.artista}</p>
+          {c.estribillo && (
+            <blockquote class="estribillo">
+              <svg class="nota-altavoz" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+                <path d="M15 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M17.8 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <p>{c.estribillo}</p>
+            </blockquote>
+          )}
+          {c.porQue && (
+            <p class="porque">
+              {c.porQue.valor}
+              {c.porQue.provisional && <span class="marca">Ejemplo</span>}
+            </p>
+          )}
+
+          <a
+            class="escuchar"
+            href={c.spotifyId ? `https://open.spotify.com/track/${c.spotifyId}` : enlaceBusqueda(c.titulo, c.artista)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-spotify-id={c.spotifyId}
+          >
+            <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="12" fill="#1ED760" />
+              <path d="M6 8.6c4-1.2 8.6-.9 12.2 1.1" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" />
+              <path d="M6.7 12.1c3.3-.9 7-.6 9.9 1" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" />
+              <path d="M7.3 15.3c2.6-.7 5.4-.5 7.7.8" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+            <span class="escuchar-texto">
+              <span class="escuchar-en">Escuchar en</span>
+              <span class="escuchar-marca">Spotify</span>
+            </span>
+            <span class="separador" aria-hidden="true"></span>
+            <svg class="altavoz" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 9.5h3l4-3.5v12l-4-3.5H5z" fill="currentColor" />
+              <path d="M15 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M17.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span class="oculto"> «{c.titulo}», de {c.artista}</span>
+          </a>
+        </div>
+        <div class="reproductor" data-reproductor hidden></div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<script>
+  import { iniciarBandaSonora } from '../../scripts/banda-sonora';
+  iniciarBandaSonora();
+</script>
+
+<style>
+  .banda-cap {
+    padding: 28px var(--margen) 110px;
+    background: var(--crema);
+    color: var(--marron);
+    overflow-x: clip;
+  }
+  .titulo {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(40px, 12vw, 54px);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .lista { margin-top: 40px; list-style: none; padding: 0; display: grid; gap: 56px; }
+  .cancion { display: grid; gap: 22px; min-width: 0; }
+
+  /* Portada tipográfica: un cuadrado, sin imagen de álbum. */
+  .portada {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 24px;
+    background: var(--marron);
+    color: var(--marfil);
+    box-shadow: 0 22px 40px -26px rgba(48, 39, 34, 0.6);
+    overflow: clip;
+  }
+  .portada::before {
+    content: '';
+    position: absolute;
+    inset: 10px;
+    border: 1px solid color-mix(in srgb, var(--dorado) 70%, transparent);
+    pointer-events: none;
+  }
+  .portada-n {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 18px;
+    color: var(--dorado);
+  }
+  .portada-titulo {
+    font-family: var(--serif);
+    font-size: clamp(36px, 11vw, 48px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .portada-artista {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dorado);
+  }
+
+  .nombre {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    overflow-wrap: break-word;
+  }
+  .artista {
+    margin-top: 6px;
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--terracota-texto);
+  }
+  .porque {
+    margin-top: 18px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 19px;
+    line-height: 1.45;
+  }
+  .estribillo {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin: 20px 0 0;
+    padding-left: 2px;
+  }
+  .nota-altavoz { flex: none; width: 26px; height: 26px; margin-top: 2px; color: var(--terracota-texto); }
+  .estribillo p {
+    white-space: pre-line;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 19px;
+    line-height: 1.45;
+  }
+  .marca {
+    margin-left: 8px;
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .caratula { box-shadow: 0 22px 40px -26px rgba(48, 39, 34, 0.6); }
+
+  /* Botón al estilo de la insignia oficial «Escuchar en Spotify». */
+  .escuchar {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin-top: 20px;
+    padding: 8px 18px 8px 10px;
+    border-radius: 999px;
+    background: #000;
+    color: #fff;
+    text-decoration: none;
+    transition: transform 0.2s ease-out;
+  }
+  .escuchar:hover { transform: scale(1.03); }
+  .logo { width: 36px; height: 36px; flex: none; }
+  .escuchar-texto { display: flex; flex-direction: column; line-height: 1; }
+  .escuchar-en { font-family: var(--sans); font-size: 12px; font-weight: 500; }
+  .escuchar-marca {
+    margin-top: 2px;
+    font-family: var(--sans);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .separador { align-self: stretch; width: 1px; margin: 4px 2px; background: #fff; }
+  .altavoz { width: 30px; height: 30px; flex: none; }
+  .escuchar:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: 3px; }
+  .escuchar[hidden] { display: none; }
+  .oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .reproductor[hidden] { display: none; }
+  .reproductor :global(iframe) { display: block; width: 100%; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .escuchar { transition: none; }
+  }
+</style>

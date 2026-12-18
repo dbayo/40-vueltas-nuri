@@ -1,0 +1,291 @@
+---
+import Foto from '../Foto.astro';
+import Cabecera from '../Cabecera.astro';
+import Sello from '../Sello.astro';
+import ViajeVietnam from './ViajeVietnam.astro';
+import { c06, anioDelViaje } from '../../content/c06-viajes';
+import { momentos } from '../../content/momentos';
+import { momentosDeViaje } from '../../lib/momentos';
+
+// Titular en dos líneas: «Nuestros» / «viajes».
+const corte = c06.titulo.indexOf(' ');
+const lineaUno = corte > 0 ? c06.titulo.slice(0, corte) : c06.titulo;
+const lineaDos = corte > 0 ? c06.titulo.slice(corte + 1) : '';
+
+// Cada sello tiene su forma, su tinta y su giro, como estampados en días distintos.
+const estilos = [
+  { forma: 'rect', tinta: 'terracota', giro: -6 },
+  { forma: 'redondo', tinta: 'marron', giro: 7 },
+  { forma: 'redondo', tinta: 'terracota', giro: -3 },
+  { forma: 'rect', tinta: 'marron', giro: 5 },
+  { forma: 'ovalo', tinta: 'terracota', giro: -8 },
+] as const;
+
+// En el sello solo el año, y solo si la fecha es real; sin fecha, solo el nombre.
+const sellos = c06.viajes.map((v, i) => ({
+  viaje: v,
+  ...estilos[i % estilos.length],
+  detalle: anioDelViaje(v),
+}));
+// Pasaporte abierto: cuatro sellos repartidos en las dos páginas; el destacado, a lo ancho abajo.
+const paginaIzquierda = sellos.filter((s) => !s.viaje.destacado).slice(0, 2);
+const paginaDerecha = sellos.filter((s) => !s.viaje.destacado).slice(2);
+const selloDestacado = sellos.find((s) => s.viaje.destacado);
+
+const bloques = c06.viajes.map((v, i) => ({
+  viaje: v,
+  anio: anioDelViaje(v),
+  estilo: estilos[i % estilos.length],
+  galeria: [
+    ...v.fotos,
+    ...momentosDeViaje(momentos, v.id).flatMap((m) =>
+      m.fotos.map((f) => ({ ...f, pie: f.pie ?? m.titulo.valor })),
+    ),
+  ],
+}));
+---
+
+<section id="c06" class="viajes" aria-labelledby="c06-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="05 — Viajes" derecha="Pág. 38" />
+  </div>
+
+  <h2 id="c06-titulo" class="titulo" data-revelar>
+    <span class="linea">{lineaUno}</span>
+    {lineaDos && <span class="linea segunda"><em>{lineaDos}</em></span>}
+  </h2>
+
+  <nav class="pasaporte" aria-label="Sellos de nuestros viajes" data-revelar>
+    <div class="pagina">
+      <p class="etiqueta pagina-rotulo">Visados</p>
+      <ul class="sellos" role="list">
+        {paginaIzquierda.map((s) => (
+          <li>
+            <Sello nombre={s.viaje.nombre} detalle={s.detalle} forma={s.forma} tinta={s.tinta} giro={s.giro} href={`#viaje-${s.viaje.id}`} etiquetaAccesible={`Ir a ${s.viaje.nombre}`} />
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="pagina">
+      <ul class="sellos" role="list">
+        {paginaDerecha.map((s) => (
+          <li>
+            <Sello nombre={s.viaje.nombre} detalle={s.detalle} forma={s.forma} tinta={s.tinta} giro={s.giro} href={`#viaje-${s.viaje.id}`} etiquetaAccesible={`Ir a ${s.viaje.nombre}`} />
+          </li>
+        ))}
+        {selloDestacado && (
+          <li class="ancho">
+            <Sello nombre={selloDestacado.viaje.nombre} detalle={selloDestacado.detalle} forma={selloDestacado.forma} tinta={selloDestacado.tinta} giro={selloDestacado.giro} href={`#viaje-${selloDestacado.viaje.id}`} etiquetaAccesible={`Ir a ${selloDestacado.viaje.nombre}`} class="grande" />
+          </li>
+        )}
+      </ul>
+    </div>
+  </nav>
+
+  {bloques.map((b) =>
+    b.viaje.destacado ? (
+      <ViajeVietnam viaje={b.viaje} />
+    ) : (
+      <article id={`viaje-${b.viaje.id}`} class="viaje" aria-labelledby={`viaje-${b.viaje.id}-nombre`}>
+        <div class="portada" data-revelar="foto">
+          <Foto foto={b.viaje.portada} proporcion="4/5" />
+          <h3 id={`viaje-${b.viaje.id}-nombre`} class="nombre">{b.viaje.nombre}</h3>
+          <div class="sello-caja" data-sello-cae>
+            <Sello nombre={b.viaje.nombre} detalle={b.anio} forma={b.estilo.forma} giro={b.estilo.giro} />
+          </div>
+        </div>
+
+        <p class:list={['fechas', { provisional: b.viaje.fechas.provisional }]} data-revelar>
+          {b.viaje.fechas.valor}
+          {b.viaje.fechas.provisional && <span class="marca">Ejemplo</span>}
+        </p>
+
+        {b.galeria.length > 0 && (
+          <div class="tira" role="region" aria-label={`Fotos de ${b.viaje.nombre}`} tabindex="0" data-revelar>
+            <ul class="carril" role="list">
+              {b.galeria.map((f) => (
+                <li class="diapositiva"><Foto foto={f} proporcion="4/5" /></li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </article>
+    ),
+  )}
+</section>
+
+<script>
+  import { iniciarViajes } from '../../scripts/viajes';
+  iniciarViajes();
+</script>
+
+<style>
+  .viajes {
+    padding: 28px var(--margen) 120px;
+    background: var(--crema);
+    color: var(--marron);
+    overflow-x: clip;
+  }
+
+  .titulo {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(46px, 13.8vw, 60px);
+    line-height: 0.96;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .linea { display: block; }
+  .segunda { padding-left: 0.5em; }
+  .segunda em { color: var(--terracota-texto); }
+
+  /* ---------- Pasaporte abierto ---------- */
+  .pasaporte {
+    position: relative;
+    margin-top: 44px;
+    padding: 10px;
+    background: var(--marron);
+    border-radius: 10px;
+    box-shadow: 0 18px 34px -20px rgba(48, 39, 34, 0.6);
+  }
+  .pagina {
+    position: relative;
+    padding: 22px 16px 26px;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent 0 22px,
+        color-mix(in srgb, var(--dorado) 18%, transparent) 22px 23px
+      ),
+      var(--marfil);
+  }
+  .pagina:first-child { border-radius: 4px 4px 0 0; }
+  .pagina:last-child {
+    border-radius: 0 0 4px 4px;
+    /* El pliegue del lomo entre las dos páginas. */
+    box-shadow: inset 0 14px 14px -12px rgba(48, 39, 34, 0.35);
+  }
+  .pagina-rotulo { color: var(--terracota-texto); }
+  .sellos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    justify-items: center;
+    align-items: center;
+  }
+  .pagina:last-child .sellos { margin-top: 0; }
+  .sellos .ancho { grid-column: 1 / -1; padding-top: 6px; }
+  .sellos :global(.sello.grande) { min-width: 200px; min-height: 92px; }
+  .sellos :global(.sello.grande .sello-nombre) { font-size: 20px; }
+
+  /* ---------- Un viaje ---------- */
+  .viaje { margin-top: 96px; }
+  /* Al saltar desde el pasaporte, la portada no queda bajo el botón del Índice. */
+  .viajes :global(article[id^='viaje-']) { scroll-margin-top: 72px; }
+  .portada {
+    position: relative;
+    margin: 0 calc(var(--margen) * -1);
+  }
+  .nombre {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 80px var(--margen) 20px;
+    background: linear-gradient(to top, color-mix(in srgb, var(--marron) 78%, transparent), transparent);
+    color: var(--marfil);
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(56px, 17vw, 76px);
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .sello-caja {
+    position: absolute;
+    top: 44px;
+    right: 18px;
+  }
+  .sello-caja :global(.sello) {
+    --tinta: var(--marfil);
+    mix-blend-mode: normal;
+  }
+
+  .fechas {
+    margin: 18px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--serif);
+    font-size: 24px;
+    line-height: 1.1;
+    font-variant-numeric: lining-nums;
+  }
+  .fechas.provisional { font-style: italic; }
+
+  /* ---------- Galería horizontal ---------- */
+  .tira {
+    container-type: inline-size;
+    margin: 22px calc(var(--margen) * -1) 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--margen);
+    scrollbar-width: none;
+  }
+  .tira::-webkit-scrollbar { display: none; }
+  .tira:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: -2px; }
+  .carril {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 0 var(--margen);
+    list-style: none;
+  }
+  .diapositiva {
+    flex: 0 0 auto;
+    width: 70vw;
+    width: calc((100cqi - 2 * var(--margen)) * 0.72);
+    scroll-snap-align: start;
+  }
+
+  .marca {
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- El sello cae al entrar (lo activa scripts/viajes.ts) ---------- */
+  :global([data-sello-cae][data-anim]) {
+    opacity: 0;
+    transform: translateY(-36px) scale(1.5);
+  }
+  :global([data-sello-cae][data-anim].cae) {
+    animation: cae-sello 0.55s cubic-bezier(0.3, 0, 0.4, 1) 0.25s both;
+  }
+  @keyframes cae-sello {
+    0% { opacity: 0; transform: translateY(-36px) scale(1.5); }
+    70% { opacity: 1; transform: translateY(0) scale(0.94); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global([data-sello-cae][data-anim]) { opacity: 1; transform: none; }
+  }
+</style>

@@ -1,0 +1,340 @@
+---
+import Cabecera from '../Cabecera.astro';
+import Vela from '../Vela.astro';
+import { c09 } from '../../content/c09-razones';
+
+// Titular en dos líneas: la cifra y, debajo, «razones» en itálica.
+const corte = c09.titulo.indexOf(' ');
+const cifra = corte > 0 ? c09.titulo.slice(0, corte) : c09.titulo;
+const resto = corte > 0 ? c09.titulo.slice(corte + 1) : '';
+
+const dosCifras = (n: number) => String(n).padStart(2, '0');
+const razones = c09.razones.map((r, i) => ({ ...r, n: i + 1, nn: dosCifras(i + 1) }));
+---
+
+<section id="c09" class="razones" aria-labelledby="c09-titulo">
+  <div class="fondo-calido" aria-hidden="true"></div>
+
+  <div data-revelar>
+    <Cabecera izquierda="08 — Razones" derecha="Pág. 64" />
+  </div>
+
+  <h2 id="c09-titulo" class="titulo" data-revelar>
+    <span class="cifra">{cifra}</span>
+    {resto && <span class="resto">{resto}</span>}
+  </h2>
+
+  <p class="etiqueta contador" data-contador hidden>
+    <span data-cuenta>0</span> de {razones.length} encendidas
+  </p>
+
+  <!-- Sin JavaScript los botones quedan desactivados: las razones se leen en la lista de abajo. -->
+  <ul class="velas" role="list" data-revelar>
+    {razones.map((r) => (
+      <li>
+        <button
+          type="button"
+          class="vela-boton"
+          data-razon={r.n}
+          aria-label={`Razón ${r.nn}`}
+          aria-controls="c09-panel"
+          disabled
+        >
+          <Vela tamano="pequena" />
+          <span class="vela-num" aria-hidden="true">{r.nn}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+
+  <div id="c09-panel" class="panel" data-panel aria-live="polite" aria-atomic="true" hidden>
+    <!-- Se anuncia «Razón 05: …»; a la vista solo queda el número. -->
+    <p class="panel-numero" data-panel-numero hidden>
+      <span class="solo-lector">Razón </span><span data-panel-nn></span><span class="solo-lector">:</span>
+    </p>
+    <p class="panel-texto" data-panel-texto>Toca una vela para leer su razón.</p>
+  </div>
+
+  <ol class="lista" role="list">
+    {razones.map((r) => (
+      <li>
+        <span class="lista-num" aria-hidden="true">{r.nn}</span>
+        <p class="lista-texto" data-texto-razon={r.n}>
+          {r.valor}
+          {r.provisional && <span class="marca">Ejemplo</span>}
+        </p>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<script>
+  import { iniciarRazones } from '../../scripts/razones';
+  iniciarRazones();
+</script>
+
+<style>
+  .razones {
+    position: relative;
+    isolation: isolate;
+    padding: 28px var(--margen) 112px;
+    background: var(--marron);
+    color: var(--marfil);
+    /* los halos de las velas no deben abrir scroll horizontal */
+    overflow-x: clip;
+  }
+
+  /* Cuando las 37 están encendidas, el fondo se calienta despacio.
+     Capa radial al 16 % sobre un velo plano al 4 %: en el centro suman
+     1 − 0.84 × 0.96 ≈ 19.4 % de terracota sobre marrón. Ahí el dorado de las
+     etiquetas de 11 px queda a 5.09:1 (6.65:1 sobre marrón puro), los números
+     de las velas (marfil al 72 %) a 6.55:1 y el marfil a 10.9:1. */
+  .fondo-calido {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 90% 55% at 50% 42%,
+        color-mix(in srgb, var(--terracota) 16%, transparent),
+        transparent 75%
+      ),
+      color-mix(in srgb, var(--terracota) 4%, transparent);
+    opacity: 0;
+    transition: opacity 5s ease-in-out;
+  }
+  .razones.calida .fondo-calido { opacity: 1; }
+  .razones.sin-paso .fondo-calido { transition: none; }
+
+  .razones :global(.cabecera) {
+    border-bottom-color: color-mix(in srgb, var(--marfil) 18%, transparent);
+    color: var(--dorado);
+  }
+
+  .titulo {
+    margin-top: 40px;
+    font-family: var(--serif);
+    font-weight: 400;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .cifra {
+    display: block;
+    font-size: clamp(120px, 38vw, 164px);
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums;
+    margin-left: -0.03em;
+    color: var(--marfil);
+  }
+  .resto {
+    display: block;
+    margin-top: 10px;
+    font-size: 34px;
+    font-style: italic;
+    line-height: 1.1;
+    color: var(--dorado);
+  }
+
+  .contador {
+    margin-top: 32px;
+    color: var(--dorado);
+    font-variant-numeric: tabular-nums;
+  }
+  .contador[hidden] { display: none; }
+
+  /* Rejilla: 5 velas por fila a 375 px, 6 a 430 px. Se abre un poco sobre
+     el margen para que las de 64 px respiren. */
+  .velas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px 6px;
+    margin: 20px calc(8px - var(--margen)) 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vela-boton {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 64px;
+    padding: 0 0 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .vela-boton:disabled { cursor: default; }
+  .vela-boton :global(.vela) { pointer-events: none; transition: opacity .8s; }
+  /* Apagadas, las velas quedan en penumbra: encender una se nota. */
+  .vela-boton:not([data-encendida]) :global(.vela) { opacity: .55; }
+  /* Solo titila la última vela encendida (.vista); las demás quedan fijas pero encendidas. */
+  .vela-boton:not(.vista) :global(.vela.encendida .llama) { animation: none; }
+  /* 37 halos juntos saturan: en esta rejilla brillan a media luz. */
+  .vela-boton :global(.vela.encendida .halo) { opacity: 0.45; }
+  .vela-boton:focus-visible {
+    outline: 2px solid var(--dorado);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .vela-num {
+    padding-bottom: 2px;
+    border-bottom: 1px solid transparent;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--marfil) 72%, transparent);
+  }
+  .vela-boton[data-encendida] .vela-num { color: var(--dorado); }
+  .vela-boton.vista .vela-num { border-bottom-color: var(--dorado); }
+
+  .panel {
+    position: relative;
+    margin-top: 48px;
+    padding-top: 24px;
+    min-height: 168px;
+  }
+  .panel[hidden] { display: none; }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 1px;
+    background: var(--dorado);
+  }
+  .panel-numero {
+    font-family: var(--serif);
+    font-size: 64px;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+    color: var(--dorado);
+  }
+  .panel-numero[hidden] { display: none; }
+  .solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .panel-texto {
+    margin-top: 12px;
+    max-width: 30ch;
+    font-family: var(--serif);
+    font-size: 24px;
+    font-style: italic;
+    line-height: 1.3;
+    color: var(--marfil);
+    text-wrap: pretty;
+  }
+  .panel:not(.hay) .panel-texto {
+    margin-top: 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-style: normal;
+    color: color-mix(in srgb, var(--marfil) 78%, transparent);
+  }
+  .panel.nueva .panel-texto { animation: razon-entra .6s ease-out; }
+  @keyframes razon-entra {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Sin JavaScript: las 37 razones como lista numerada. */
+  .lista {
+    margin-top: 48px;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid color-mix(in srgb, var(--marfil) 18%, transparent);
+  }
+  .lista li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--marfil) 18%, transparent);
+  }
+  .lista-num {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.1;
+    color: var(--dorado);
+  }
+  .lista-texto {
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--marfil);
+  }
+  .razones[data-js] .lista { display: none; }
+
+  /* Con JavaScript, el panel flota pegado al borde inferior de la pantalla
+     mientras se ven las velas: al tocar una, su razón aparece a la vista sin
+     tener que bajar (David, 05.12.2026). */
+  .razones[data-js] .panel {
+    position: sticky;
+    bottom: 14px;
+    z-index: 5;
+    margin-top: 28px;
+    padding: 16px 18px 18px;
+    min-height: 0;
+    background: color-mix(in srgb, var(--marron) 88%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid color-mix(in srgb, var(--dorado) 45%, transparent);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+  }
+  .razones[data-js] .panel::before { display: none; }
+  .razones[data-js] .panel.hay {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+  }
+  .razones[data-js] .panel-numero { font-size: 44px; }
+  .razones[data-js] .panel-texto { margin-top: 2px; font-size: 21px; max-width: none; }
+  .razones[data-js] .panel.nueva { animation: panel-aviso .7s ease-out; }
+  @keyframes panel-aviso {
+    from { border-color: var(--dorado); box-shadow: 0 0 0 4px color-mix(in srgb, var(--dorado) 35%, transparent), 0 18px 40px -16px rgba(0, 0, 0, 0.8); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .razones[data-js] .panel.nueva { animation: none; }
+  }
+
+  .marca {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 6px;
+    border: 1px solid var(--dorado);
+    color: var(--dorado);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .12em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fondo-calido { transition: none; }
+    .panel.nueva .panel-texto { animation: none; }
+  }
+</style>

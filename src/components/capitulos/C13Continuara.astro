@@ -1,0 +1,143 @@
+---
+import Cabecera from '../Cabecera.astro';
+import Foto from '../Foto.astro';
+import Vela from '../Vela.astro';
+import { c13 } from '../../content/c13-continuara';
+---
+
+<section id="c13" class="cierre-cap" aria-labelledby="c13-texto">
+  <div class="portada" data-cierre-foto>
+    <div class="fondo" aria-hidden={c13.foto.src ? undefined : 'true'}>
+      <Foto foto={c13.foto} proporcion="3/5" />
+    </div>
+
+    <div class="contenido">
+      <div data-revelar class="cab">
+        <Cabecera izquierda="11 — Continuará…" derecha="Pág. 92" />
+      </div>
+      <div class="texto" data-revelar>
+        <h2 id="c13-texto" class="frase">{c13.texto}</h2>
+        <p class="etiqueta">Continuará…</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="final">
+    <div data-revelar class="final-caja">
+      <Vela tamano="pequena" encendida />
+      <p class="fecha"><time datetime="2026-12-13">13.12.2026</time></p>
+      <a class="volver" href="#c00" data-volver>Volver al principio</a>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  // Antes del primer pintado: con movimiento, la foto empieza oscura (sin destello).
+  // Red de seguridad: si el módulo no llega, se aclara sola a los 6 s.
+  (function () {
+    var p = document.currentScript.parentNode.querySelector('[data-cierre-foto]');
+    if (!p || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    p.setAttribute('data-js', '');
+    setTimeout(function () { if (!p.hasAttribute('data-listo')) p.classList.add('clara'); }, 6000);
+  })();
+</script>
+<script>
+  import { iniciarCierre } from '../../scripts/cierre';
+  iniciarCierre();
+</script>
+
+<style>
+  .cierre-cap { background: var(--crema-calida); color: var(--marron); overflow-x: clip; }
+
+  .portada {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    color: var(--marfil);
+    overflow: clip;
+  }
+  .fondo { position: absolute; inset: 0; z-index: -2; }
+  .fondo :global(.foto),
+  .fondo :global(.marco) { height: 100%; }
+  .fondo :global(.marco) { aspect-ratio: auto; }
+
+  /* Velo base: da lectura al texto sea cual sea la foto. Peor caso, una foto
+     blanca (marfil sobre el velo): cabecera arriba, con 72% de marrón, 5.7:1;
+     etiqueta abajo, con 85%, 8.9:1; el titular grande, más. Mínimo 4.5:1. */
+  .fondo :global(.provisional) { z-index: 2; }
+  .fondo :global(.marco)::after,
+  .fondo :global(.marco)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .fondo :global(.marco)::after {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--marron) 72%, transparent),
+      color-mix(in srgb, var(--marron) 78%, transparent) 55%,
+      color-mix(in srgb, var(--marron) 85%, transparent)
+    );
+  }
+  /* Capa oscura extra: con JS y movimiento empieza cerrada y se aclara al entrar. */
+  .portada[data-js] .fondo :global(.marco)::before {
+    background: var(--marron);
+    opacity: 0.92;
+    transition: opacity 2.2s ease-out;
+  }
+  .portada[data-js].clara .fondo :global(.marco)::before { opacity: 0; }
+
+  .contenido {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 56px var(--margen) 72px;
+  }
+  .cab :global(.cabecera) { border-bottom-color: color-mix(in srgb, var(--marfil) 35%, transparent); }
+  .texto { margin-top: auto; padding-top: 80px; }
+  .frase {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(40px, 12vw, 54px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .texto .etiqueta { margin-top: 28px; color: var(--marfil); }
+
+  .final { padding: 88px var(--margen) 96px; }
+  .final-caja { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .final :global(.vela) { width: 64px; }
+  .fecha {
+    margin-top: 28px;
+    font-family: var(--serif);
+    font-size: 28px;
+    letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums;
+  }
+  .volver {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    margin-top: 40px;
+    padding: 0 6px;
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+  .volver:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portada[data-js] .fondo :global(.marco)::before { transition: none; }
+  }
+</style>

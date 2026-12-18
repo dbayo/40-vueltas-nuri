@@ -1,0 +1,109 @@
+---
+import Foto from '../Foto.astro';
+import Cabecera from '../Cabecera.astro';
+import { c02 } from '../../content/c02-antes';
+
+// Giro y desplazamiento de cada polaroid: la columna serpentea.
+const giros = [-3, 2.5, -2, 3, -2.5, 2];
+---
+
+<section id="c02" class="antes" aria-labelledby="c02-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="02 — Antes" derecha="Pág. 6" />
+  </div>
+
+  <h2 id="c02-titulo" class="titulo" data-revelar>{c02.titulo}</h2>
+  <p class="entradilla" data-revelar>
+    {c02.entradilla.valor}
+    {c02.entradilla.provisional && <span class="marca">Ejemplo</span>}
+  </p>
+
+  <ol class="album" role="list">
+    {c02.polaroids.map((p, i) => (
+      <li class:list={['lado', i % 2 === 0 ? 'izq' : 'der']} style={`--giro:${giros[i % giros.length]}deg; z-index:${i + 1}`}>
+        <div data-revelar>
+          <figure class="polaroid">
+            <Foto foto={p} proporcion="1/1" />
+          </figure>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .antes {
+    padding: 28px var(--margen) 120px;
+    background: var(--crema);
+    color: var(--marron);
+    overflow-x: clip;
+  }
+  .titulo {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(34px, 10.4vw, 44px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .entradilla {
+    margin-top: 18px;
+    max-width: 30ch;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 19px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  .album {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 48px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lado { position: relative; width: 82%; min-width: 0; margin-top: -14px; }
+  .lado:first-child { margin-top: 0; }
+  .lado.izq { justify-self: start; }
+  .lado.der { justify-self: end; }
+
+  .polaroid {
+    position: relative;
+    margin: 0;
+    /* Sin pie de foto: el margen de abajo, más ancho, es el de una polaroid. */
+    padding: 12px 12px 44px;
+    background: var(--marfil);
+    box-shadow: 0 1px 0 var(--linea), 0 16px 28px -16px rgba(48, 39, 34, 0.4);
+    transform: rotate(var(--giro));
+  }
+  /* Cinta adhesiva: dos tiras en esquinas opuestas. */
+  .polaroid::before,
+  .polaroid::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    width: 76px;
+    height: 24px;
+    background: color-mix(in srgb, var(--dorado) 55%, transparent);
+    box-shadow: 0 1px 2px rgba(48, 39, 34, 0.12);
+    pointer-events: none;
+  }
+  .polaroid::before { top: -10px; left: -18px; transform: rotate(-38deg); }
+  .polaroid::after { bottom: 18px; right: -22px; transform: rotate(-38deg); }
+
+  .marca {
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+import '@fontsource-variable/bodoni-moda';
+import '@fontsource-variable/bodoni-moda/wght-italic.css';
+import '@fontsource-variable/hanken-grotesk';
+import '@fontsource/caveat/400.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import C00Invitacion from '../components/capitulos/C00Invitacion.astro';
+import C01Vueltas from '../components/capitulos/C01Vueltas.astro';
+import C02Antes from '../components/capitulos/C02Antes.astro';
+import C03Universo from '../components/capitulos/C03Universo.astro';
+import C04Nosotros from '../components/capitulos/C04Nosotros.astro';
+import C06Viajes from '../components/capitulos/C06Viajes.astro';
+import C07BandaSonora from '../components/capitulos/C07BandaSonora.astro';
+import C08Quiz from '../components/capitulos/C08Quiz.astro';
+import C09Razones from '../components/capitulos/C09Razones.astro';
+import C11Carta from '../components/capitulos/C11Carta.astro';
+import C12Regalo from '../components/capitulos/C12Regalo.astro';
+import C13Continuara from '../components/capitulos/C13Continuara.astro';
+import CPedido from '../components/capitulos/CPedido.astro';
+import Progreso from '../components/Progreso.astro';
+import Indice from '../components/Indice.astro';
+import { sitio } from '../content/sitio';
+import { c00 } from '../content/c00-invitacion';
+import { c01 } from '../content/c01-vueltas';
+import { c02 } from '../content/c02-antes';
+import { c03 } from '../content/c03-universo';
+import { c04 } from '../content/c04-nosotros';
+import { c06 } from '../content/c06-viajes';
+import { c07 } from '../content/c07-banda-sonora';
+import { c08 } from '../content/c08-quiz';
+import { c09 } from '../content/c09-razones';
+import { c11 } from '../content/c11-carta';
+import { c12 } from '../content/c12-regalo';
+import { c13 } from '../content/c13-continuara';
+import { momentos } from '../content/momentos';
+import { comprobarProvisionales } from '../lib/provisionales';
+
+// Capítulos que ya tienen componente; uno activado sin componente se omite.
+const capitulos: Record<string, { componente: any; contenido: unknown }> = {
+  c00: { componente: C00Invitacion, contenido: c00 },
+  c01: { componente: C01Vueltas, contenido: c01 },
+  c02: { componente: C02Antes, contenido: c02 },
+  c03: { componente: C03Universo, contenido: c03 },
+  c04: { componente: C04Nosotros, contenido: c04 },
+  c06: { componente: C06Viajes, contenido: c06 },
+  c07: { componente: C07BandaSonora, contenido: c07 },
+  c08: { componente: C08Quiz, contenido: c08 },
+  c09: { componente: C09Razones, contenido: c09 },
+  c11: { componente: C11Carta, contenido: c11 },
+  c12: { componente: C12Regalo, contenido: c12 },
+  c13: { componente: C13Continuara, contenido: c13 },
+  pedido: { componente: CPedido, contenido: {} },
+};
+const activos = sitio.capitulos.filter((c) => c.activado && capitulos[c.id]?.componente);
+for (const c of activos) {
+  if (capitulos[c.id].contenido === undefined) {
+    throw new Error(`El capítulo activado "${c.id}" tiene componente pero no tiene contenido en el mapa de capítulos.`);
+  }
+}
+
+// En producción no se publica contenido provisional salvo en la build previa.
+if (import.meta.env.PROD) {
+  const contenido = Object.fromEntries(activos.map((c) => [c.id, capitulos[c.id].contenido]));
+  // (sin @types/node: se lee process desde globalThis)
+  const entorno = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+  comprobarProvisionales({ ...contenido, momentos }, entorno?.PERMITIR_PROVISIONAL === '1');
+}
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <title>Muestra: 40 vueltas al sol de Nuri</title>
+    <meta name="claude:search" content="Muestra de una web regalo de cumpleaños de 40 años, en forma de revista para el móvil: portada con una vela que se enciende, capítulos con fotos, línea de tiempo, viajes, canción, juego de preguntas, 40 razones, carta y regalo. Los textos y las fotos son de ejemplo, y al final hay una lista de lo que hay que enviar para completarla." />
+    <script is:inline>
+      // Cada carga empieza de cero: arriba del todo, con la vela apagada y solo
+      // la portada visible (petición de David, 05.12.2026). También se borra lo
+      // guardado de otras visitas (velas de las razones, regalo revelado), que
+      // los módulos leen después de este script.
+      (function () {
+        try {
+          localStorage.removeItem('nuri40.estado.v1');
+        } catch (_) {
+          // sin almacenamiento: no hay nada guardado que borrar
+        }
+        try {
+          history.scrollRestoration = 'manual';
+        } catch (_) {
+          // sin control de restauración: la portada ocupa la pantalla igualmente
+        }
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        document.documentElement.setAttribute('data-cerrada', '');
+
+        // Salida de emergencia: si el módulo de la portada falla, el botón
+        // sigue abriendo el resto de la página (el módulo lo hace antes, a ~900 ms).
+        document.addEventListener('click', function (ev) {
+          var el = ev.target;
+          while (el && el !== document) {
+            if (el.nodeType === 1 && el.hasAttribute('data-encender')) {
+              setTimeout(function () {
+                document.documentElement.removeAttribute('data-cerrada');
+              }, 1500);
+              return;
+            }
+            el = el.parentNode;
+          }
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      {
+        activos.map((c) => {
+          const Capitulo = capitulos[c.id].componente;
+          return <Capitulo />;
+        })
+      }
+    </main>
+    <Progreso />
+    <Indice capitulos={activos} />
+
+    <script>
+      import { iniciarScroll } from '../scripts/scroll';
+      iniciarScroll();
+      import { iniciarAudioUnico } from '../scripts/audio';
+      iniciarAudioUnico();
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,140 @@
+---
+import Cabecera from '../Cabecera.astro';
+
+// Lo que Héctor tiene que mandar para que la muestra pase a ser la web de Nuri.
+const bloques: { titulo: string; items: string[] }[] = [
+  {
+    titulo: 'Lo imprescindible',
+    items: [
+      'La fecha de su cumpleaños (día, mes y año) y cómo quieres que se lea su nombre en la portada.',
+      'Si la llamas de alguna forma cariñosa, para la felicitación del principio.',
+      'Una foto protagonista de Nuri, vertical: la mejor que tengas. Es lo primero que ve.',
+      'Una foto de los dos para cerrar, vertical: la última imagen de la web.',
+    ],
+  },
+  {
+    titulo: 'Antes de conoceros',
+    items: [
+      'De 6 a 10 fotos suyas de bebé, de niña, de joven, con su familia y sus amigas. Suele ayudar pedírselas a su madre o a una hermana.',
+      'De dónde es, dónde creció y algo que la defina, para la frase de entrada.',
+    ],
+  },
+  {
+    titulo: 'El universo de Nuri',
+    items: [
+      'Seis fotos de ella haciendo lo que le gusta (aficiones, rincones, rituales).',
+      'Seis palabras con lo que le apasiona.',
+      'Tres manías, frases o costumbres suyas, en una frase cada una.',
+    ],
+  },
+  {
+    titulo: 'Vuestra historia',
+    items: [
+      'Cómo os conocisteis y vuestra primera cita, con fecha aunque sea aproximada.',
+      'La fecha en que empezasteis.',
+      'Los momentos importantes: escapadas, la casa, una mascota, una pedida… De cada uno, la fecha (vale el mes y el año), una o varias fotos y dos o tres frases.',
+    ],
+  },
+  {
+    titulo: 'Viajes',
+    items: [
+      'Los viajes que quieras: destino, fechas, una foto de portada y tres fotos más de cada uno. Si tienes un álbum compartido de Google Fotos por viaje, mejor.',
+    ],
+  },
+  {
+    titulo: 'Canción, juego y razones',
+    items: [
+      'Vuestra canción (título y artista), el enlace de Spotify y por qué es vuestra o el trozo de la letra que más os dice.',
+      'De 5 a 7 preguntas sobre vuestra historia, con la respuesta buena y una frase con el recuerdo detrás. Las respuestas falsas las invento yo si quieres.',
+      'Las 40 razones: una frase corta por vela, en orden. Es lo que más cuesta, así que mejor empezar ya.',
+    ],
+  },
+  {
+    titulo: 'La carta y el regalo',
+    items: [
+      'La carta para Nuri, con tus palabras y tan larga como quieras. Si quieres, también una grabación tuya leyéndola.',
+      'El regalo: nombre, una descripción corta, una foto y, si hay, el enlace o el código QR.',
+    ],
+  },
+  {
+    titulo: 'Opcional',
+    items: [
+      'Si tenéis mascota, sus fotos y cómo «le hablaría» a Nuri: tiene su propio capítulo.',
+      'Mensajes de amigos y familia, con foto, para un capítulo de «Personas que te quieren».',
+      'Lo que no quieras que salga: se quita sin problema.',
+    ],
+  },
+];
+---
+
+<section id="pedido" class="pedido" aria-labelledby="pedido-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="12 — Para Héctor" derecha="Esto no lo verá Nuri" />
+  </div>
+  <h2 id="pedido-titulo" class="titulo" data-revelar>Lo que necesito, Héctor</h2>
+  <p class="intro" data-revelar>
+    Esto es una muestra: los textos son de ejemplo y los recuadros con «Foto de ejemplo» son huecos para vuestras fotos.
+    Para que sea la web de Nuri, mándame lo de esta lista. No hace falta todo de golpe: con lo imprescindible ya empiezo.
+    Las fotos, mejor en su tamaño original y diciéndome de cada una qué es y su fecha aproximada.
+  </p>
+  {
+    bloques.map((b) => (
+      <div class="bloque" data-revelar>
+        <h3>{b.titulo}</h3>
+        <ul>
+          {b.items.map((i) => (
+            <li>{i}</li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  <p class="nota" data-revelar>Esta sección desaparece en la web definitiva.</p>
+</section>
+
+<style>
+  .pedido {
+    padding: 72px var(--margen) 96px;
+    background: var(--marfil);
+    color: var(--marron);
+  }
+  .titulo {
+    font-family: var(--serif);
+    font-size: clamp(34px, 10vw, 44px);
+    line-height: 1.05;
+    margin: 28px 0 16px;
+    font-weight: 500;
+  }
+  .intro {
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0 0 32px;
+  }
+  .bloque {
+    border-top: 1px solid var(--linea);
+    padding: 20px 0 8px;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--terracota-texto);
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0 0 10px;
+  }
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+  li { margin-bottom: 8px; }
+  .nota {
+    font-family: var(--mano);
+    font-size: 24px;
+    color: var(--terracota-texto);
+    margin-top: 32px;
+  }
+</style>

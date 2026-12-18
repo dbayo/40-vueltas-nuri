@@ -1,0 +1,272 @@
+---
+import Foto from '../Foto.astro';
+import Cabecera from '../Cabecera.astro';
+import { c03 } from '../../content/c03-universo';
+
+// El titular se compone en dos líneas: «El universo» / «de Yess».
+const corte = c03.titulo.lastIndexOf(' de ');
+const lineaUno = corte > 0 ? c03.titulo.slice(0, corte) : c03.titulo;
+const lineaDos = corte > 0 ? c03.titulo.slice(corte + 1) : '';
+// Solo la última palabra («Yess») va en cursiva y terracota.
+const espacio = lineaDos.lastIndexOf(' ');
+const lineaDosInicio = espacio > 0 ? lineaDos.slice(0, espacio + 1) : '';
+const lineaDosNombre = espacio > 0 ? lineaDos.slice(espacio + 1) : lineaDos;
+
+const [ritual, velas, mascarilla, ...galeria] = c03.fotos;
+const numero = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+<section id="c03" class="universo" aria-labelledby="c03-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="03 — Reportaje" derecha="Pág. 14" />
+  </div>
+
+  <h2 id="c03-titulo" class="titulo" data-revelar>
+    <span class="linea">{lineaUno}</span>
+    {lineaDos && (
+      <span class="linea segunda">
+        {lineaDosInicio}<em class="nombre">{lineaDosNombre}</em>
+      </span>
+    )}
+  </h2>
+
+  <!-- Mosaico descuadrado: una foto grande a sangre por la izquierda, otra
+       apoyada encima por la derecha y una tercera que baja a destiempo. -->
+  <div class="mosaico">
+    {ritual && (
+      <div class="pieza pieza-a" data-revelar="foto">
+        <Foto foto={ritual} proporcion="4/5" />
+      </div>
+    )}
+    {velas && (
+      <div class="pieza pieza-b" data-revelar="foto">
+        <Foto foto={velas} proporcion="3/4" />
+      </div>
+    )}
+    {mascarilla && (
+      <div class="pieza pieza-c" data-revelar="foto">
+        <Foto foto={mascarilla} proporcion="4/5" />
+      </div>
+    )}
+  </div>
+
+  <div class="sumario" data-revelar>
+    <p class="etiqueta sumario-rotulo" id="c03-sumario">Sumario</p>
+    <ul class="temas" role="list" aria-labelledby="c03-sumario">
+      {c03.temas.map((tema) => <li class="tema">{tema}</li>)}
+    </ul>
+  </div>
+
+  {galeria.length > 0 && (
+    <div
+      class="galeria"
+      role="region"
+      aria-label="Galería de fotos"
+      tabindex="0"
+      data-revelar="foto"
+    >
+      <ul class="carril" role="list">
+        {galeria.map((foto) => (
+          <li class="diapositiva">
+            <Foto foto={foto} proporcion="3/4" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <div class="manual" data-revelar>
+    <p class="etiqueta manual-rotulo">Sección fija</p>
+    <h3 class="manual-titulo">Manual de instrucciones</h3>
+    <ol class="entradas" role="list">
+      {c03.manual.map((entrada, i) => (
+        <li class="entrada">
+          <span class="entrada-numero" aria-hidden="true">{numero(i)}</span>
+          <span class:list={['entrada-texto', { provisional: entrada.provisional }]}>
+            {entrada.valor}
+            {entrada.provisional && <span class="marca">Ejemplo</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .universo {
+    padding: 28px var(--margen) 112px;
+    background: var(--marfil);
+    color: var(--marron);
+    /* los sangrados del mosaico y la galería no deben abrir scroll lateral */
+    overflow-x: clip;
+  }
+
+  /* ---------- Titular ---------- */
+  .titulo {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(48px, 14.6vw, 62px);
+    line-height: 0.94;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .linea { display: block; }
+  .segunda { padding-left: 0.9em; }
+  .nombre {
+    font-style: italic;
+    color: var(--terracota-texto);
+  }
+
+  /* ---------- Mosaico ---------- */
+  .mosaico {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 8px;
+    margin: 36px calc(var(--margen) * -1) 0;
+  }
+  .pieza { min-width: 0; }
+  .pieza-a {
+    grid-column: 1 / 10;
+    grid-row: 1;
+  }
+  /* se apoya sobre la esquina de la grande, como una copia suelta */
+  .pieza-b {
+    grid-column: 8 / 13;
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: -76px;
+    /* deja libre el hueco de la línea de progreso fija, a la derecha */
+    margin-right: 24px;
+    z-index: 1;
+  }
+  .pieza-b :global(.marco) {
+    outline: 6px solid var(--marfil);
+  }
+  .pieza-c {
+    grid-column: 2 / 7;
+    grid-row: 2;
+    margin-top: 28px;
+  }
+
+  /* ---------- Sumario ---------- */
+  .sumario { margin-top: 64px; }
+  .sumario-rotulo {
+    padding-bottom: 12px;
+    color: var(--terracota-texto);
+  }
+  .temas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tema {
+    padding: 14px 0 12px;
+    border-top: 1px solid var(--linea);
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  /* compás de revista: una entrada en redonda, la siguiente en cursiva y sangrada */
+  .tema:nth-child(even) {
+    padding-left: 18%;
+    font-style: italic;
+    color: var(--terracota-texto);
+  }
+  .tema:last-child { border-bottom: 1px solid var(--linea); }
+
+  /* ---------- Galería horizontal ---------- */
+  .galeria {
+    margin: 64px calc(var(--margen) * -1) 0;
+    /* 100cqi = ancho de la galería, que es el de la columna a sangre */
+    container-type: inline-size;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--margen);
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .galeria::-webkit-scrollbar { display: none; }
+  .galeria:focus-visible {
+    outline: 2px solid var(--terracota-texto);
+    outline-offset: -2px;
+  }
+  .carril {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 0 var(--margen);
+    list-style: none;
+  }
+  .diapositiva {
+    /* ~72 % de la columna: la siguiente foto asoma por la derecha */
+    flex: 0 0 auto;
+    width: 63vw;
+    width: calc((100cqi - 2 * var(--margen)) * 0.72);
+    scroll-snap-align: start;
+  }
+
+  /* ---------- Manual de instrucciones ---------- */
+  .manual { margin-top: 72px; }
+  .manual-rotulo { color: var(--terracota-texto); }
+  .manual-titulo {
+    margin: 8px 0 14px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .entradas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entrada {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--linea);
+  }
+  .entrada:last-child { border-bottom: 1px solid var(--linea); }
+  .entrada-numero {
+    flex: 0 0 auto;
+    min-width: 28px;
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+    color: var(--terracota-texto);
+  }
+  .entrada-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .entrada-texto.provisional { font-style: italic; }
+  .marca {
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+</style>

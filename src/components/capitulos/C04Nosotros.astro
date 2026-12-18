@@ -1,0 +1,187 @@
+---
+import Foto from '../Foto.astro';
+import Cabecera from '../Cabecera.astro';
+import { c04 } from '../../content/c04-nosotros';
+import { momentos } from '../../content/momentos';
+import { ordenarMomentos } from '../../lib/momentos';
+
+// Titular en dos líneas: «Y entonces» / «llegaron Los Muchiachios» (título de David, 05.12.2026).
+const corte = c04.titulo.indexOf(' llegaron');
+const lineaUno = corte > 0 ? c04.titulo.slice(0, corte) : c04.titulo;
+const lineaDos = corte > 0 ? c04.titulo.slice(corte + 1) : '';
+
+const lista = [...ordenarMomentos(momentos), ...c04.huecos];
+
+/** 2019-08-23 → 23.08.2019 · 2019-08 → 08.2019 · 2019 → 2019 · '' → '' (no se muestra). */
+function formatearFecha(f: string): string {
+  if (!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(f)) return '';
+  return f.split('-').reverse().join('.');
+}
+
+---
+
+<section id="c04" class="nosotros" aria-labelledby="c04-titulo">
+  <div data-revelar>
+    <Cabecera izquierda="04 — Nosotros" derecha="Pág. 22" />
+  </div>
+
+  <h2 id="c04-titulo" class="titulo" data-revelar>
+    <span class="linea">{lineaUno}</span>
+    {lineaDos && <span class="linea segunda"><em>{lineaDos}</em></span>}
+  </h2>
+
+  <ol class="linea-tiempo" role="list">
+    {lista.map((m, i) => {
+      const fecha = formatearFecha(m.fecha);
+      const lado = i % 2 === 0 ? 'sangre' : 'columna';
+      return (
+        <li class:list={['momento', lado]}>
+          <div class="fotos" data-revelar="foto">
+            {m.fotos.length > 1 ? (
+              <div class="tira" role="region" aria-label={`Fotos: ${m.titulo.valor}`} tabindex="0">
+                <ul class="carril" role="list">
+                  {m.fotos.map((f) => (
+                    <li class="diapositiva"><Foto foto={f} proporcion="4/5" /></li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              m.fotos[0] && <Foto foto={m.fotos[0]} proporcion={lado === 'sangre' ? '4/5' : '3/4'} />
+            )}
+          </div>
+          <div class="texto" data-revelar>
+            {m.cuando ? (
+              <p class="fecha texto-libre">{m.cuando}</p>
+            ) : (
+              fecha && <p class="fecha">{fecha}</p>
+            )}
+            <h3 class:list={['momento-titulo', { provisional: m.titulo.provisional }]}>
+              {m.titulo.valor}
+              {m.titulo.provisional && <span class="marca">Ejemplo</span>}
+            </h3>
+            <p class:list={['historia', { provisional: m.historia.provisional }]}>{m.historia.valor}{m.historia.provisional && <span class="marca">Ejemplo</span>}</p>
+          </div>
+        </li>
+      );
+    })}
+  </ol>
+
+</section>
+
+
+<style>
+  .nosotros {
+    padding: 28px var(--margen) 120px;
+    background: var(--crema);
+    color: var(--marron);
+    overflow-x: clip;
+  }
+
+  .titulo {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(46px, 13.8vw, 60px);
+    line-height: 0.96;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .linea { display: block; }
+  .segunda { padding-left: 0.5em; }
+  .segunda em { color: var(--terracota-texto); }
+
+  /* ---------- Línea de tiempo ---------- */
+  .linea-tiempo {
+    margin: 56px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .momento { margin-top: 72px; min-width: 0; }
+  .momento:first-child { margin-top: 0; }
+  .sangre .fotos { margin: 0 calc(var(--margen) * -1); }
+  .columna .fotos { margin-left: 14%; margin-right: 24px; }
+
+  .texto { padding-top: 22px; }
+  .columna .texto { padding-left: 14%; }
+  .fecha {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(44px, 13vw, 58px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums;
+    color: var(--terracota-texto);
+  }
+  .fecha.texto-libre {
+    font-size: 30px;
+    font-style: italic;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+  .momento-titulo {
+    margin: 14px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .historia {
+    margin: 12px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 34ch;
+    white-space: pre-line;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .historia.provisional { font-style: italic; }
+
+  /* ---------- Tira horizontal ---------- */
+  .tira {
+    container-type: inline-size;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--margen);
+    scrollbar-width: none;
+  }
+  .tira::-webkit-scrollbar { display: none; }
+  .tira:focus-visible { outline: 2px solid var(--terracota-texto); outline-offset: -2px; }
+  .carril {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 0 var(--margen);
+    list-style: none;
+  }
+  .diapositiva {
+    flex: 0 0 auto;
+    width: 70vw;
+    width: calc((100cqi - 2 * var(--margen)) * 0.78);
+    scroll-snap-align: start;
+  }
+
+  .marca {
+    padding: 1px 6px;
+    border: 1px solid var(--terracota-texto);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+</style>

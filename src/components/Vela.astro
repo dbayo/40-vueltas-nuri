@@ -1,0 +1,98 @@
+---
+import { idVela } from '../lib/idVela';
+
+interface Props {
+  encendida?: boolean;
+  tamano?: 'grande' | 'pequena';
+}
+
+const { encendida = false, tamano = 'grande' } = Astro.props;
+
+// Sufijo por instancia: los id de degradados no pueden repetirse en la página.
+const s = idVela();
+---
+
+<div class:list={['vela', tamano, { encendida }]} aria-hidden="true">
+  <svg viewBox="42 40 146 216" focusable="false">
+    <defs>
+      <radialGradient id={`halo-${s}`} cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#f6cf80" stop-opacity=".6"></stop>
+        <stop offset="1" stop-color="#f6cf80" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id={`cera-${s}`} x1="0" x2="1">
+        <stop offset="0" stop-color="#eadbc6"></stop>
+        <stop offset=".45" stop-color="#fffaf1"></stop>
+        <stop offset="1" stop-color="#e3d2bb"></stop>
+      </linearGradient>
+      <radialGradient id={`llama-${s}`} cx="50%" cy="78%" r="60%">
+        <stop offset="0" stop-color="#fff8e0"></stop>
+        <stop offset=".45" stop-color="#f6c96f"></stop>
+        <stop offset="1" stop-color="#c9765a"></stop>
+      </radialGradient>
+      <linearGradient id={`vidrio-${s}`} x1="0" x2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".55"></stop>
+        <stop offset=".2" stop-color="#fff" stop-opacity=".08"></stop>
+        <stop offset=".8" stop-color="#fff" stop-opacity=".05"></stop>
+        <stop offset="1" stop-color="#fff" stop-opacity=".4"></stop>
+      </linearGradient>
+    </defs>
+
+    <circle class="halo" cx="115" cy="92" r="120" fill={`url(#halo-${s})`}></circle>
+    <ellipse class="sombra" cx="115" cy="246" rx="78" ry="9"></ellipse>
+
+    <path d="M50 112 h130 v112 a18 18 0 0 1 -18 18 h-94 a18 18 0 0 1 -18 -18z" fill={`url(#cera-${s})`}></path>
+    <ellipse cx="115" cy="112" rx="65" ry="11" fill="#fff7ea"></ellipse>
+    <ellipse class="brillo" cx="115" cy="112" rx="42" ry="7" fill="#f8d79a" opacity=".7"></ellipse>
+
+    <path d="M44 78 h142 v146 a24 24 0 0 1 -24 24 h-94 a24 24 0 0 1 -24 -24z" fill={`url(#vidrio-${s})`} stroke="#fff" stroke-opacity=".9" stroke-width="1.5"></path>
+    <ellipse cx="115" cy="78" rx="71" ry="10" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"></ellipse>
+    <rect x="54" y="92" width="7" height="120" rx="3.5" fill="#fff" opacity=".5"></rect>
+
+    <rect class="etiqueta" x="65" y="150" width="100" height="58" rx="2"></rect>
+    <text class="numero" x="115" y="174" text-anchor="middle" font-size="18">Nº 40</text>
+    <line class="filete" x1="96" y1="182" x2="134" y2="182" stroke-width="1"></line>
+    <text class="edicion" x="115" y="198" text-anchor="middle" font-size="9.6" letter-spacing="1">EDICIÓN ÚNICA</text>
+
+    <path class="mecha" d="M115 112 q1 -8 -1 -15" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+    <path class="llama" d="M114 96 c-13 -10 -9 -26 0 -42 c9 16 13 32 0 42z" fill={`url(#llama-${s})`}></path>
+  </svg>
+</div>
+
+<style is:global>
+  .vela { position: relative; isolation: isolate; overflow: visible; width: 170px; flex: none; }
+  .vela.pequena { width: 64px; }
+  .vela svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .vela .sombra { fill: var(--marron); opacity: .14; }
+  .vela .etiqueta { fill: var(--marfil); stroke: var(--marron); stroke-opacity: .18; }
+  .vela .numero { font-family: var(--serif); fill: var(--marron); }
+  .vela .edicion { font-family: var(--sans); fill: var(--marron); }
+  .vela .filete { stroke: var(--terracota); }
+  .vela .mecha { stroke: var(--marron); }
+  .vela.pequena .numero,
+  .vela.pequena .edicion { display: none; }
+
+  .vela .llama, .vela .halo, .vela .brillo { opacity: 0; }
+  .vela .halo { transition: opacity 1.2s; pointer-events: none; }
+  .vela .brillo { transition: opacity .8s; }
+  .vela .llama {
+    transform-box: fill-box; transform-origin: 50% 100%; transform: scale(.2);
+    transition: transform .7s cubic-bezier(.2, 1.4, .4, 1), opacity .5s;
+  }
+  .vela.encendida .llama {
+    transform: scale(1); opacity: 1;
+    animation: vela-titila 2.4s ease-in-out infinite .7s;
+  }
+  .vela.encendida .halo,
+  .vela.encendida .brillo { opacity: 1; }
+
+  @keyframes vela-titila {
+    0%, 100% { transform: scale(1) rotate(-1.5deg); }
+    35% { transform: scale(1.04, .96) rotate(2deg); }
+    70% { transform: scale(.97, 1.05) rotate(-1deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vela.encendida .llama { animation: none; }
+    .vela .llama, .vela .halo, .vela .brillo { transition-duration: .01s; }
+  }
+</style>

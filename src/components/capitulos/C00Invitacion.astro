@@ -1,0 +1,145 @@
+---
+import Cabecera from '../Cabecera.astro';
+import Vela from '../Vela.astro';
+import { c00 } from '../../content/c00-invitacion';
+
+const [dia, mes, anio] = c00.fecha.split('.');
+const fechaIso = `${anio}-${mes}-${dia}`;
+---
+
+<section id="c00" class="portada" aria-label="Una invitación">
+  <Cabecera izquierda="Nº 40" derecha="Edición única" />
+
+  <div class="titular">
+    <p class="saludo">
+      {c00.saludo.map((linea) => <span>{linea}</span>)}
+    </p>
+    <h1 class="fecha"><time datetime={fechaIso}>{c00.fecha}</time></h1>
+    <p class="versos">
+      {c00.versos.map((verso) => <span>{verso}</span>)}
+    </p>
+  </div>
+
+  <div class="pie">
+    <Vela />
+    <button type="button" class="boton" data-encender data-texto-abierta="Seguir leyendo">
+      {c00.boton}
+    </button>
+  </div>
+</section>
+
+<script>
+  import { iniciarPortada } from '../../scripts/portada';
+  iniciarPortada();
+</script>
+
+<style is:global>
+  /* Antes de pulsar solo existe la portada. El atributo lo pone el script en
+     línea del <head>: sin JavaScript nunca aparece y todo queda visible. */
+  html[data-cerrada] main > :not(#c00) { display: none; }
+</style>
+
+<style>
+  #c00:focus { outline: none; }
+  .portada {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100svh;
+    padding: 28px var(--margen) max(36px, env(safe-area-inset-bottom));
+    text-align: center;
+  }
+
+  /* La luz de la vela templa el papel: un halo amplio que nace en la llama. */
+  .portada::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse 130% 75% at 50% 74%, var(--crema-calida) 35%, transparent 100%);
+    opacity: 0;
+    transition: opacity 1.4s ease;
+    pointer-events: none;
+  }
+  .portada.encendida::before { opacity: 1; }
+
+  .titular {
+    margin-top: clamp(28px, 6svh, 60px);
+  }
+
+  .saludo {
+    margin-bottom: 22px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(28px, 8.4vw, 36px);
+    line-height: 1.12;
+    color: var(--terracota-texto);
+    text-wrap: balance;
+  }
+  .saludo span { display: block; }
+
+  .fecha {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(46px, 15vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .versos {
+    margin-top: 24px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .versos span { display: block; }
+
+  .pie {
+    margin-top: auto;
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .boton {
+    margin-top: 24px;
+    min-height: 48px;
+    padding: 12px 28px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--marron);
+    color: var(--marfil);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.25s ease, transform 0.15s ease;
+  }
+  @media (hover: hover) {
+    .boton:hover { background: var(--terracota-texto); }
+  }
+  .boton:active { transform: scale(0.98); }
+  .boton:focus-visible {
+    outline: 2px solid var(--terracota-texto);
+    outline-offset: 4px;
+    transition: none;
+  }
+
+  /* base.css ya anula transiciones globalmente; aquí queda explícito. */
+  @media (prefers-reduced-motion: reduce) {
+    .portada::before,
+    .boton { transition: none; }
+    .boton:active { transform: none; }
+  }
+</style>

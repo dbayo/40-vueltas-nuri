@@ -1,0 +1,98 @@
+---
+/**
+ * Sello de pasaporte en CSS: nombre en versalitas, borde doble, tinta terracota
+ * o marrón, ligeramente girado. Con `href` es un enlace; si no, un adorno.
+ */
+interface Props {
+  nombre: string;
+  detalle?: string;
+  forma?: 'rect' | 'redondo' | 'ovalo';
+  tinta?: 'terracota' | 'marron';
+  giro?: number;
+  href?: string;
+  /** Nombre accesible del enlace (p. ej. «Ir a Costa Rica»); solo con `href`. */
+  etiquetaAccesible?: string;
+  class?: string;
+}
+
+const {
+  nombre,
+  detalle,
+  forma = 'rect',
+  tinta = 'terracota',
+  giro = -4,
+  href,
+  etiquetaAccesible,
+  class: clase,
+} = Astro.props;
+const Etiqueta = href ? 'a' : 'span';
+---
+
+<Etiqueta
+  href={href}
+  class:list={['sello', forma, tinta, clase]}
+  style={`--giro:${giro}deg`}
+  aria-label={href ? etiquetaAccesible : undefined}
+  aria-hidden={href ? undefined : 'true'}
+>
+  <span class="sello-nombre">{nombre}</span>
+  {detalle && <span class="sello-detalle">{detalle}</span>}
+</Etiqueta>
+
+<style>
+  .sello {
+    --tinta: var(--terracota-texto);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 112px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border: 3px double var(--tinta);
+    color: var(--tinta);
+    text-align: center;
+    text-decoration: none;
+    transform: rotate(var(--giro));
+    mix-blend-mode: multiply;
+  }
+  .sello.marron { --tinta: var(--marron); }
+  .sello.redondo {
+    width: 116px;
+    height: 116px;
+    min-width: 0;
+    border-radius: 50%;
+  }
+  .sello.ovalo {
+    min-width: 136px;
+    border-radius: 50%;
+    padding: 14px 18px;
+  }
+  .sello-nombre {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    overflow-wrap: break-word;
+    max-width: 100%;
+  }
+  /* En el círculo cabe menos: «Filipinas» debe entrar entera, sin partirse. */
+  .sello.redondo .sello-nombre { font-size: 14px; letter-spacing: .08em; }
+  .sello-detalle {
+    padding-top: 4px;
+    border-top: 1px solid var(--tinta);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  a.sello:hover { background: color-mix(in srgb, var(--rosa) 22%, transparent); }
+  a.sello:focus-visible {
+    outline: 2px solid var(--marron);
+    outline-offset: 4px;
+  }
+</style>

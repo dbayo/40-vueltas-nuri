@@ -1,0 +1,100 @@
+---
+import { Picture } from 'astro:assets';
+import type { Foto } from '../content/tipos';
+
+interface Props {
+  foto: Foto;
+  proporcion?: string;
+  sangre?: boolean;
+  prioridad?: boolean;
+}
+
+const { foto, proporcion = '3/4', sangre = false, prioridad = false } = Astro.props;
+const esMarcador = foto.src === null;
+const mostrarEtiqueta = esMarcador || foto.provisional === true;
+---
+
+<figure class:list={['foto', { sangre }]} style={`--proporcion: ${proporcion}`}>
+  <div class="marco">
+    {
+      foto.src ? (
+        <Picture
+          src={foto.src}
+          alt={foto.alt}
+          formats={['avif', 'webp']}
+          widths={[480, 828, 1200]}
+          sizes="(max-width: 430px) 100vw, 430px"
+          style={foto.encuadre ? `object-position: ${foto.encuadre}` : undefined}
+          loading={prioridad ? 'eager' : 'lazy'}
+          fetchpriority={prioridad ? 'high' : undefined}
+          decoding={prioridad ? 'sync' : 'async'}
+        />
+      ) : (
+        <div class="marcador" role="img" aria-label={foto.alt}>
+          <span class="rotulo" aria-hidden="true">{foto.alt}</span>
+        </div>
+      )
+    }
+    {mostrarEtiqueta && <span class="provisional">Foto de ejemplo</span>}
+  </div>
+  {foto.pie && <figcaption class="pie">{foto.pie}</figcaption>}
+</figure>
+
+<style>
+  .foto { margin: 0; }
+  .foto.sangre { margin-inline: calc(var(--margen) * -1); }
+  .marco {
+    position: relative;
+    aspect-ratio: var(--proporcion);
+    overflow: hidden;
+    background: var(--rosa);
+  }
+  .marco :global(picture),
+  .marco :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .marcador {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(160deg, #c99a86, #8d5a49 60%, #4a332b);
+  }
+  .rotulo {
+    max-width: 100%;
+    padding: 10px 14px;
+    border: 1px dashed rgba(255, 252, 247, .9);
+    background: rgba(48, 39, 34, .55);
+    color: var(--marfil);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .provisional {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 3px 8px;
+    background: var(--marfil);
+    color: var(--terracota-texto);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .foto.sangre .pie { padding-inline: var(--margen); }
+  .pie {
+    padding: 10px 0 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--marron);
+  }
+</style>

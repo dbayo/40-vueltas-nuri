@@ -1,0 +1,49 @@
+---
+---
+
+<div class="progreso" aria-hidden="true">
+  <div class="linea"></div>
+  <div class="relleno"></div>
+  <i class="llama-progreso"></i>
+</div>
+
+<style>
+  .progreso {
+    position: fixed;
+    top: 60px;
+    bottom: 60px;
+    /* borde derecho de la columna de 430px, no del viewport */
+    right: max(15px, calc((100vw - 430px) / 2 + 15px));
+    width: 1px;
+    pointer-events: none;
+    z-index: 50;
+  }
+  :global(html[data-cerrada]) .progreso { display: none; }
+  .linea {
+    position: absolute; inset: 0;
+    background: color-mix(in srgb, var(--dorado) 55%, transparent);
+    box-shadow: 0 0 0 .5px rgba(48, 39, 34, .25);
+  }
+  .relleno {
+    position: absolute; left: 0; top: 0; width: 1px;
+    height: calc(var(--progreso, 0) * 100%);
+    background: var(--dorado);
+  }
+  .llama-progreso {
+    position: absolute; left: -4px; top: calc(var(--progreso, 0) * 100%);
+    width: 9px; height: 14px;
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: radial-gradient(ellipse at 50% 78%, #fff6dc, #f3c873 55%, var(--terracota));
+    transform-origin: 50% 100%;
+    margin-top: -14px;
+    animation: vela-titila-progreso 2.4s ease-in-out infinite;
+  }
+  @keyframes vela-titila-progreso {
+    0%, 100% { transform: scale(1) rotate(-1.5deg); }
+    35% { transform: scale(1.04, .96) rotate(2deg); }
+    70% { transform: scale(.97, 1.05) rotate(-1deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .llama-progreso { animation: none; }
+  }
+</style>

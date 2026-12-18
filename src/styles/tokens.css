@@ -1,0 +1,17 @@
+:root {
+  --crema: #F8F2EA;
+  --crema-calida: #F5E9DA; /* el fondo cuando la vela ya está encendida */
+  --marfil: #FFFCF7;
+  --rosa: #D8B4B8;
+  --terracota: #B87965;
+  --terracota-texto: #8F5443;
+  --marron: #302722;
+  --dorado: #C8AB7C;
+  --linea: rgba(48, 39, 34, .16);
+
+  --serif: 'Bodoni Moda Variable', 'Bodoni Moda', Georgia, serif;
+  --sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  --mano: 'Caveat', cursive;
+}
+
+:root { --margen: 22px; }

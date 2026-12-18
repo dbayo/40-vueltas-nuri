@@ -1,0 +1,112 @@
+---
+import Foto from '../Foto.astro';
+import { c01 } from '../../content/c01-vueltas';
+---
+
+<section id="c01" class="vueltas" aria-labelledby="c01-cifra c01-subtitulo">
+  <div class="filete" data-revelar>
+    <span class="etiqueta">Capítulo 01</span>
+  </div>
+
+  <!-- La foto se funde por abajo con el fondo: el «37» siempre cae sobre oscuro. -->
+  <div class="lienzo" data-revelar="foto">
+    <Foto foto={c01.foto} proporcion="4/5" sangre prioridad />
+  </div>
+
+  <div class="cifra-bloque" data-paralaje>
+    <h2 id="c01-cifra" class="cifra" data-revelar>{c01.cifra}</h2>
+    <p id="c01-subtitulo" class="subtitulo" data-revelar>{c01.subtitulo}</p>
+  </div>
+
+  <p class="texto" data-revelar>{c01.texto.valor}</p>
+</section>
+
+<style>
+  .vueltas {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    padding: 28px var(--margen) 112px;
+    background: var(--marron);
+    color: var(--marfil);
+    /* el sangrado de la foto no debe abrir scroll horizontal */
+    overflow-x: clip;
+  }
+
+  .filete {
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid color-mix(in srgb, var(--marfil) 18%, transparent);
+    color: var(--dorado);
+  }
+
+  /* Velo inferior sobre la foto: transparente arriba, marrón pleno en el borde.
+     Garantiza el contraste del «37» con cualquier foto que acabe aquí. */
+  .lienzo :global(.marco)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent 54%,
+      color-mix(in srgb, var(--marron) 45%, transparent) 70%,
+      color-mix(in srgb, var(--marron) 82%, transparent) 86%,
+      var(--marron) 100%
+    );
+  }
+
+  .cifra-bloque {
+    position: relative;
+    z-index: 1;
+    /* la cifra monta sobre el borde inferior de la foto */
+    margin-top: calc(clamp(184px, 60vw, 258px) * -0.52);
+  }
+
+  .cifra {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(184px, 60vw, 258px);
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums;
+    /* compensa el aire lateral del dígito para alinearlo ópticamente al margen */
+    margin-left: -0.035em;
+    color: var(--marfil);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  .subtitulo {
+    margin-top: 16px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 27px;
+    line-height: 1.15;
+    color: var(--dorado);
+  }
+
+  .texto {
+    position: relative;
+    max-width: 31ch;
+    margin-top: 56px;
+    padding-top: 24px;
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 1.65;
+    color: var(--marfil);
+    text-wrap: pretty;
+  }
+  /* filete corto en dorado, como la entradilla de un reportaje */
+  .texto::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 1px;
+    background: var(--dorado);
+  }
+</style>
